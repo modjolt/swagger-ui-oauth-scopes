@@ -1,0 +1,200 @@
+diff --git a/src/core/components/auth/operation-security-scopes.jsx b/src/core/components/auth/operation-security-scopes.jsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..11a81d0d8b158c228c992f92a81f77babaeca2af
+--- /dev/null
++++ b/src/core/components/auth/operation-security-scopes.jsx
+@@ -0,0 +1,50 @@
++import React from "react"
++import ImPropTypes from "react-immutable-proptypes"
++
++// Shows the OAuth2 / OpenID Connect scopes an operation requires, per security scheme, next to its
++// padlock (#5062). Each security requirement object is one alternative (OR); the schemes inside it are
++// all required (AND). Renders nothing when no scheme of the operation lists scopes (apiKey, http, ...),
++// so such operations look exactly as before.
++export const requiredScopes = (security) => {
++  if (!security || !security.size) return []
++  const alternatives = security.toJS().map((requirement) =>
++    Object.entries(requirement || {}).map(([name, scopes]) => ({ name, scopes: Array.isArray(scopes) ? scopes : [] }))
++  )
++  if (!alternatives.some((schemes) => schemes.some((s) => s.scopes.length))) return []
++  return alternatives.map((schemes) => {
++    const scoped = schemes.filter((s) => s.scopes.length)
++    // within one alternative, a scheme without scopes adds nothing to read; an alternative without any
++    // scoped scheme is still listed by name so the "or" stays truthful
++    return scoped.length ? scoped : schemes
++  })
++}
++
++const OperationSecurityScopes = ({ security }) => {
++  const alternatives = requiredScopes(security)
++  if (!alternatives.length) return null
++  return (
++    <div className="opblock-security-scopes" title="Required authorization scopes">
++      {alternatives.map((schemes, i) => (
++        <React.Fragment key={i}>
++          {i > 0 && <span className="opblock-security-or">or</span>}
++          {schemes.length === 0 ? (
++            <span className="opblock-security-scheme">no auth</span>
++          ) : schemes.map(({ name, scopes }) => (
++            <span className="opblock-security-scheme" key={name}>
++              <span className="opblock-security-scheme-name">{scopes.length ? `${name}:` : name}</span>
++              {scopes.map((scope) => (
++                <code className="opblock-security-scope" key={scope}>{scope}</code>
++              ))}
++            </span>
++          ))}
++        </React.Fragment>
++      ))}
++    </div>
++  )
++}
++
++OperationSecurityScopes.propTypes = {
++  security: ImPropTypes.iterable,
++}
++
++export default OperationSecurityScopes
+diff --git a/src/core/components/operation-summary.jsx b/src/core/components/operation-summary.jsx
+index 5083db15803fc73861a94b2696a58bfa46b3cdd4..b66ed1e5cc9ec2979cfedfd7efdb6c73f032a1c6 100644
+--- a/src/core/components/operation-summary.jsx
++++ b/src/core/components/operation-summary.jsx
+@@ -52,6 +52,7 @@ export default class OperationSummary extends PureComponent {
+     const security = operationProps.get("security")
+ 
+     const AuthorizeOperationBtn = getComponent("authorizeOperationBtn", true)
++    const OperationSecurityScopes = getComponent("OperationSecurityScopes", true)
+     const OperationSummaryMethod = getComponent("OperationSummaryMethod")
+     const OperationSummaryPath = getComponent("OperationSummaryPath")
+     const JumpToPath = getComponent("JumpToPath", true)
+@@ -85,13 +86,16 @@ export default class OperationSummary extends PureComponent {
+         <CopyToClipboardBtn textToCopy={`${specPath.get(1)}`} />
+         {
+           allowAnonymous ? null :
+-            <AuthorizeOperationBtn
+-              isAuthorized={isAuthorized}
+-              onClick={() => {
+-                const applicableDefinitions = authSelectors.definitionsForRequirements(security)
+-                authActions.showDefinitions(applicableDefinitions)
+-              }}
+-            />
++            <>
++              <OperationSecurityScopes security={security} />
++              <AuthorizeOperationBtn
++                isAuthorized={isAuthorized}
++                onClick={() => {
++                  const applicableDefinitions = authSelectors.definitionsForRequirements(security)
++                  authActions.showDefinitions(applicableDefinitions)
++                }}
++              />
++            </>
+         }
+         <JumpToPath path={specPath} />{/* TODO: use wrapComponents here, swagger-ui doesn't care about jumpToPath */}
+         <button
+diff --git a/src/core/presets/base/plugins/core-components/index.js b/src/core/presets/base/plugins/core-components/index.js
+index 048bc576e46b2a8cd6662c42bcf1e448a8f9aa43..dd8342dd19d1e88446c41113e34cf9ac67a84b30 100644
+--- a/src/core/presets/base/plugins/core-components/index.js
++++ b/src/core/presets/base/plugins/core-components/index.js
+@@ -6,6 +6,7 @@ import AuthorizationPopup from "core/components/auth/authorization-popup"
+ import AuthorizeBtn from "core/components/auth/authorize-btn"
+ import AuthorizeBtnContainer from "core/containers/authorize-btn"
+ import AuthorizeOperationBtn from "core/components/auth/authorize-operation-btn"
++import OperationSecurityScopes from "core/components/auth/operation-security-scopes"
+ import Auths from "core/components/auth/auths"
+ import AuthItem from "core/components/auth/auth-item"
+ import AuthError from "core/components/auth/error"
+@@ -68,6 +69,7 @@ const CoreComponentsPlugin = () => ({
+     authorizeBtn: AuthorizeBtn,
+     AuthorizeBtnContainer,
+     authorizeOperationBtn: AuthorizeOperationBtn,
++    OperationSecurityScopes,
+     auths: Auths,
+     AuthItem: AuthItem,
+     authError: AuthError,
+diff --git a/src/style/_authorize.scss b/src/style/_authorize.scss
+index 4278638458315e79843d3937282c8de8e0bd4d64..68e067a8b7e11e055c846cc621427d9740a3a4e8 100644
+--- a/src/style/_authorize.scss
++++ b/src/style/_authorize.scss
+@@ -94,3 +94,45 @@
+ .scope-def {
+   padding: 0 0 20px 0;
+ }
++
++// Required scopes per security scheme, next to an operation's padlock (#5062)
++.opblock-security-scopes {
++  display: flex;
++  flex-wrap: wrap;
++  align-items: center;
++  justify-content: flex-end;
++  gap: 4px;
++
++  max-width: 45%;
++  margin-left: 8px;
++
++  font-size: 12px;
++  @include type.text_code();
++
++  .opblock-security-scheme {
++    display: inline-flex;
++    flex-wrap: wrap;
++    align-items: center;
++    gap: 3px;
++  }
++
++  .opblock-security-scheme-name {
++    font-weight: 600;
++  }
++
++  .opblock-security-scope {
++    padding: 1px 6px;
++
++    border: 1px solid rgba($gray-500, 0.4);
++    border-radius: 10px;
++    background: rgba($gray-500, 0.08);
++
++    font-size: 11px;
++    font-weight: normal;
++  }
++
++  .opblock-security-or {
++    font-style: italic;
++    opacity: 0.7;
++  }
++}
+diff --git a/test/unit/components/operation-security-scopes.jsx b/test/unit/components/operation-security-scopes.jsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..df35c6969157f2438118ae5c4b1c07cfc1d15c2c
+--- /dev/null
++++ b/test/unit/components/operation-security-scopes.jsx
+@@ -0,0 +1,32 @@
++import React from "react"
++import { render } from "enzyme"
++import { fromJS } from "immutable"
++import OperationSecurityScopes, { requiredScopes } from "core/components/auth/operation-security-scopes"
++
++const text = (security) => render(<OperationSecurityScopes security={fromJS(security)} />).text()
++
++describe("<OperationSecurityScopes/>", () => {
++  it("lists the scopes each OAuth2 scheme requires", () => {
++    expect(text([{ "petstore_auth": ["write:pets", "read:pets"] }])).toEqual("petstore_auth:write:petsread:pets")
++    const wrapper = render(<OperationSecurityScopes security={fromJS([{ "petstore_auth": ["write:pets", "read:pets"] }])} />)
++    expect(wrapper.find(".opblock-security-scope").map((i, el) => wrapper.find(el).text()).get()).toEqual(["write:pets", "read:pets"])
++  })
++
++  it("leaves out schemes without scopes that are required together with a scoped one", () => {
++    expect(requiredScopes(fromJS([{ "petstore_auth": ["admin:pets"], "api_key": [] }])))
++      .toEqual([[{ name: "petstore_auth", scopes: ["admin:pets"] }]])
++  })
++
++  it("keeps alternatives truthful", () => {
++    expect(text([{ "petstore_auth": ["write:pets"] }, { "api_key": [] }])).toEqual("petstore_auth:write:petsorapi_key")
++    expect(text([{ "petstore_auth": ["read:pets"] }, {}])).toEqual("petstore_auth:read:petsorno auth")
++  })
++
++  it("renders nothing when no scheme lists scopes", () => {
++    expect(requiredScopes(fromJS([{ "api_key": [] }]))).toEqual([])
++    expect(requiredScopes(fromJS([{ basic: [] }, { "api_key": [] }]))).toEqual([])
++    expect(requiredScopes(fromJS([]))).toEqual([])
++    expect(requiredScopes(undefined)).toEqual([])
++    expect(text([{ "api_key": [] }])).toEqual("")
++  })
++})
