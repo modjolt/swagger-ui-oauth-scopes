@@ -111,10 +111,10 @@ index 048bc576e46b2a8cd6662c42bcf1e448a8f9aa43..dd8342dd19d1e88446c41113e34cf9ac
      AuthItem: AuthItem,
      authError: AuthError,
 diff --git a/src/style/_authorize.scss b/src/style/_authorize.scss
-index 4278638458315e79843d3937282c8de8e0bd4d64..68e067a8b7e11e055c846cc621427d9740a3a4e8 100644
+index 4278638458315e79843d3937282c8de8e0bd4d64..833a16879d66955d5faa888a8187043eea083ca3 100644
 --- a/src/style/_authorize.scss
 +++ b/src/style/_authorize.scss
-@@ -94,3 +94,45 @@
+@@ -94,3 +94,61 @@
  .scope-def {
    padding: 0 0 20px 0;
  }
@@ -158,6 +158,22 @@ index 4278638458315e79843d3937282c8de8e0bd4d64..68e067a8b7e11e055c846cc621427d97
 +  .opblock-security-or {
 +    font-style: italic;
 +    opacity: 0.7;
++  }
++}
++
++// a narrow page has no room for the scopes in the row, so they get a line of their own
++@container swagger-ui (max-width: 640px) {
++  .opblock-summary:has(> .opblock-security-scopes) {
++    flex-wrap: wrap;
++  }
++
++  .opblock-summary > .opblock-security-scopes {
++    justify-content: flex-start;
++    order: 1;
++    flex-basis: 100%;
++
++    max-width: none;
++    margin: 6px 0 2px 5px;
 +  }
 +}
 diff --git a/test/unit/components/operation-security-scopes.jsx b/test/unit/components/operation-security-scopes.jsx

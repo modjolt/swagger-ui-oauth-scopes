@@ -1,12 +1,12 @@
 {
   "apexMod": 2,
   "minEngine": "0.1.0",
-  "madeWith": "0.3.0-rc.23",
+  "madeWith": "0.4.0-rc.6",
   "id": "oauth-scopes",
-  "title": "See which OAuth2 scopes each Swagger UI endpoint requires, next to its padlock",
+  "title": "Show required OAuth scopes on each endpoint, next to the padlock, also on a…",
   "author": "ModJolt",
   "app": "swagger-api/swagger-ui",
-  "upstream": "https://github.com/swagger-api/swagger-ui.git",
+  "upstream": "https://github.com/swagger-api/swagger-ui",
   "base": {
     "ref": "v5.36.0",
     "sha": "d157bfe091710f3a21d4c3be55985293d84b6e57"
@@ -15,11 +15,18 @@
   "checks": [
     {
       "name": "scopes-shown",
-      "run": "node \"$MODJOLT_CHECKS/scopes.mjs\" shown"
+      "run": "node \"$MODJOLT_CHECKS/scopes.mjs\" shown",
+      "timeout": 300
+    },
+    {
+      "name": "narrow-page",
+      "run": "node \"$MODJOLT_CHECKS/scopes.mjs\" narrow",
+      "timeout": 300
     },
     {
       "name": "stock-unchanged",
-      "run": "node \"$MODJOLT_CHECKS/scopes.mjs\" unchanged"
+      "run": "node \"$MODJOLT_CHECKS/scopes.mjs\" unchanged",
+      "timeout": 300
     }
   ],
   "files": [
@@ -35,7 +42,8 @@
   "evidence": {
     "state": "verified",
     "proven": [
-      "scopes-shown"
+      "scopes-shown",
+      "narrow-page"
     ],
     "guards": [
       "stock-unchanged"
@@ -44,18 +52,63 @@
       "version": "v5.36.0",
       "commit": "d157bfe091710f3a21d4c3be55985293d84b6e57",
       "os": "darwin-arm64",
+      "osVersion": "27.3",
       "node": "22.22.1",
-      "date": "2026-12-12"
-    }
+      "date": "2026-12-17"
+    },
+    "record": {
+      "status": "verified",
+      "state": "verified",
+      "ref": "v5.36.0",
+      "commit": "d157bfe091710f3a21d4c3be55985293d84b6e57",
+      "content": "cd1bc17f4dc033fab5dd365a12dd3cb698fc789b4205589199795041cd10ee44",
+      "refKind": "tag",
+      "env": {
+        "os": "darwin",
+        "arch": "arm64",
+        "where": "host",
+        "osVersion": "27.3"
+      },
+      "checks": [
+        {
+          "name": "scopes-shown",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "narrow-page",
+          "role": "proof",
+          "result": "pass"
+        },
+        {
+          "name": "stock-unchanged",
+          "role": "guard",
+          "result": "pass"
+        }
+      ],
+      "date": "2026-12-17",
+      "exact": true
+    },
+    "appTests": "run by the author with this mod (`modjolt test`): the app's own tests pass with your mods"
   },
   "setup": {
-    "install": "npm ci",
-    "test": "NODE_ENV=test BABEL_ENV=commonjs BROWSERSLIST_ENV=node-development node_modules/.bin/jest --config ./config/jest/jest.unit.config.js --watchAll=false \"test/unit/components/(operation|operations|authorization-popup|operation-security-scopes)\\.jsx$\" test/unit/core/plugins/auth/ test/unit/core/plugins/oas3/wrap-auth-selectors.js",
+    "install": "npm ci --ignore-scripts",
+    "test": "NODE_ENV=test BABEL_ENV=commonjs BROWSERSLIST_ENV=node-development node_modules/.bin/jest --config ./config/jest/jest.unit.config.js --watchAll=false",
     "hints": [
       "package.json has a build script (npm run build-stylesheets && rimraf ./dist/swagger-ui.js ./d). If the app must be built before it runs: modjolt config build \"npm run build\""
     ],
-    "run": "cd {copy} && NODE_ENV=development BABEL_ENV=development BROWSERSLIST_ENV=browser-development node_modules/.bin/webpack serve --config webpack/dev.js --host 127.0.0.1 --port 3211",
-    "build": "export NODE_ENV=production BABEL_ENV=production; mkdir -p \"$MODJOLT_BUILD/app\" && BROWSERSLIST_ENV=isomorphic-production node_modules/.bin/webpack --config webpack/bundle.js --output-path \"$MODJOLT_BUILD/app\" && BROWSERSLIST_ENV=browser-production node_modules/.bin/webpack --config webpack/standalone.js --output-path \"$MODJOLT_BUILD/app\" && BROWSERSLIST_ENV=browser-production node_modules/.bin/webpack --config webpack/stylesheets.js --output-path \"$MODJOLT_BUILD/app\" && sed -i \"\" \"s/\\*zoom/zoom/g\" \"$MODJOLT_BUILD/app/swagger-ui.css\" && cp dist/index.html dist/index.css dist/swagger-initializer.js dist/favicon-16x16.png dist/favicon-32x32.png \"$MODJOLT_BUILD/app/\" && rm -f \"$MODJOLT_BUILD/app/log.bundle-sizes.swagger-ui.txt\" \"$MODJOLT_BUILD/app/swagger-ui.js\""
+    "run": "cd {copy} && npm start",
+    "build": "export NODE_ENV=production BABEL_ENV=production; mkdir -p \"$MODJOLT_BUILD/app\" && BROWSERSLIST_ENV=isomorphic-production node_modules/.bin/webpack --config webpack/bundle.js --output-path \"$MODJOLT_BUILD/app\" && BROWSERSLIST_ENV=browser-production node_modules/.bin/webpack --config webpack/stylesheets.js --output-path \"$MODJOLT_BUILD/app\" && node_modules/.bin/shx sed -i \"s/\\*zoom/zoom/g\" \"$MODJOLT_BUILD/app/swagger-ui.css\""
   },
-  "hash": "79a9b7e04c7833cd02a13fb1b00ecac686340080f0b07fcc718f58649c8cd4d5"
+  "hash": "cd1bc17f4dc033fab5dd365a12dd3cb698fc789b4205589199795041cd10ee44",
+  "listing": {
+    "description": "Show required OAuth scopes on each endpoint, next to the padlock, also on a…, for swagger-api/swagger-ui v5.36.0. Community mod by ModJolt. Not reviewed by ModJolt. Runs on macOS. Linux not recorded.",
+    "topics": [
+      "vibe-modding",
+      "modjolt-mod",
+      "swagger-ui-mod",
+      "swagger-ui",
+      "typescript"
+    ]
+  }
 }

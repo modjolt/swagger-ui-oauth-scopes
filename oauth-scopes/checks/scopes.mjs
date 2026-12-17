@@ -3,6 +3,8 @@
 //
 //   node scopes.mjs shown      every secured OAuth2 operation shows exactly its required scopes per
 //                              scheme next to its padlock, visible, collapsed and expanded     (proof)
+//   node scopes.mjs narrow     on a phone-sized page the scopes are shown and the path of the operation
+//                              stays on one line, as in stock                                  (proof)
 //   node scopes.mjs unchanged  the operation without security and the apiKey-only operation (collapsed
 //                              and expanded) and the Authorize dialogs are DOM-identical to stock
 //                              v5.36.0 (stock-dom.json)                                           (guard)
@@ -20,8 +22,8 @@ import { oas3, swagger2, expected, unchanged } from "./specs.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const mode = process.argv[2];
-if (!["shown", "unchanged", "record"].includes(mode)) {
-  console.error("usage: node scopes.mjs shown|unchanged|record");
+if (!["shown", "narrow", "unchanged", "record"].includes(mode)) {
+  console.error("usage: node scopes.mjs shown|narrow|unchanged|record");
   process.exit(2);
 }
 const ROOT = path.join(process.env.MODJOLT_BUILD || process.env.APEX_BUILD || "", "app");
@@ -239,6 +241,30 @@ if (mode === "record" || mode === "unchanged") {
   }
   if (bad.length) fail(bad.join("\n"));
   console.log(`ok: ${Object.keys(base).length} DOM snapshots equal stock v5.36.0 (no-security and apiKey-only operations collapsed and expanded, Authorize and padlock dialogs; OpenAPI 3.0 and Swagger 2.0)`);
+  cleanup(); process.exit(0);
+}
+
+// ---- narrow ----
+if (mode === "narrow") {
+  await send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 1, mobile: false });
+  for (const spec of ["oas3", "swagger2"]) {
+    await load(spec);
+    for (const [k, want] of Object.entries(expected)) {
+      await evaluate(`(() => { ${H} findOp(${JSON.stringify(k)}).scrollIntoView({ block: "center" }); })()`);
+      await sleep(150);
+      const e = await extra(k);
+      if (e.missing) fail(`${spec}: no operation ${k}`);
+      if (e.text !== want) fail(`${spec} ${k}: it shows "${e.text}", expected "${want}"`);
+      for (const w of e.words) {
+        if (!w.shown || !w.onTop) fail(`${spec} ${k}: "${w.text}" cannot be seen`);
+        if (w.top < e.sum.top - 1 || w.bottom > e.sum.bottom + 1) fail(`${spec} ${k}: "${w.text}" spills out of the operation row`);
+      }
+      const lines = await evaluate(`(() => { ${H} const el = findOp(${JSON.stringify(k)}).querySelector(".opblock-summary-path");
+        return Math.round(el.getBoundingClientRect().height / (parseFloat(getComputedStyle(el).fontSize) * 1.2)); })()`);
+      if (lines > 1) fail(`${spec} ${k}: the path is squeezed into ${lines} lines`);
+    }
+    console.log(`ok ${spec}: at 375px every path is on one line and the scopes are visible`);
+  }
   cleanup(); process.exit(0);
 }
 
