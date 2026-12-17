@@ -11,6 +11,8 @@
 
 Each operation in [Swagger UI](https://github.com/swagger-api/swagger-ui) **v5.36.0** shows the OAuth scopes it requires, next to the padlock: `petstore_auth: write:pets read:pets`.
 
+**Asked for in** [swagger-ui #5062](https://github.com/swagger-api/swagger-ui/issues/5062) ([our answer](https://github.com/swagger-api/swagger-ui/issues/5062#issuecomment-7654951443)).
+
 ## Install
 
 **1.** Once, in Claude Code:
