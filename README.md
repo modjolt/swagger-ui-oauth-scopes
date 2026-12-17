@@ -5,8 +5,6 @@
 
 **Official ModJolt mod.** Not endorsed by the Swagger UI project or SmartBear.
 
-**Runs on macOS.** Its checks need a browser, so they do not run on a Mac: ModJolt adds the mod and marks it NOT CHECKED ON THIS MAC. On Linux there is a known issue: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod.
-
 ![Swagger UI operation list with the required scopes shown as chips next to each padlock](images/operations.png)
 
 Each operation in [Swagger UI](https://github.com/swagger-api/swagger-ui) **v5.36.0** shows the OAuth scopes it requires, next to the padlock: `petstore_auth: write:pets read:pets`.
@@ -14,6 +12,8 @@ Each operation in [Swagger UI](https://github.com/swagger-api/swagger-ui) **v5.3
 **Asked for in** [swagger-ui #5062](https://github.com/swagger-api/swagger-ui/issues/5062) ([our answer](https://github.com/swagger-api/swagger-ui/issues/5062#issuecomment-7654951443)).
 
 ## Install
+
+**Runs on macOS.** Its checks need a browser, so they do not run on a Mac: ModJolt adds the mod and marks it NOT CHECKED ON THIS MAC. On Linux there is a known issue: in a Debian 13 VM, `npm ci` (npm 10.9) says Swagger UI v5.36.0's own lock file is out of sync, so it stops before the mod.
 
 **1.** Once, in Claude Code:
 
